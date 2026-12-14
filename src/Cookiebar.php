@@ -43,6 +43,9 @@ class Cookiebar
 {
     use TwigRenderTrait;
 
+    // ASCII characters that can appear in the browser's location.pathname.
+    private const string LOG_PATH_PATTERN = '#\A/[A-Za-z0-9._~!$&\'()*+,;=:@%/\[\]|-]*\z#';
+
     /**
      * Config key
      */
@@ -419,8 +422,9 @@ class Cookiebar
             throw new \InvalidArgumentException("Cookie bar configuration could not be found, the log entry was skipped");
         }
 
-        // Check if it is a valid URL (#128)
-        if ($url && (filter_var('https://www.example.com' . $url, FILTER_VALIDATE_URL) === false))
+        $path = $url ?? explode('?', Environment::get('requestUri'), 2)[0];
+
+        if (\strlen($path) > 255 || 1 !== preg_match(self::LOG_PATH_PATTERN, $path))
         {
             throw new \InvalidArgumentException("The URL passed is not valid");
         }
@@ -429,7 +433,7 @@ class Cookiebar
         $objLog->cid = $configId;
         $objLog->version = $cookieBar->version;
         $objLog->domain = Environment::get('url');
-        $objLog->url = $url ?? Environment::get('requestUri');
+        $objLog->url = $path;
         $objLog->ip = $strIp;
         $objLog->tstamp = time();
 
