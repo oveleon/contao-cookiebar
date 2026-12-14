@@ -16,6 +16,7 @@ namespace Oveleon\ContaoCookiebar;
 
 
 use Contao\Config;
+use Contao\CoreBundle\Exception\BadRequestException;
 use Contao\DataContainer;
 use Contao\Environment;
 use Contao\FrontendTemplate;
@@ -407,8 +408,15 @@ class Cookiebar
      *
      * @throws \Exception
      */
-    public static function log(int $configId, string|null $url = null, string|null $ip = null, array|null $data = null): void
+    public static function log(int $configId, mixed $url = null, string|null $ip = null, array|null $data = null): void
     {
+        $path = $url ?? explode('?', Environment::get('requestUri'), 2)[0];
+
+        if (!\is_string($path) || \strlen($path) > 255 || 1 !== preg_match(self::LOG_PATH_PATTERN, $path))
+        {
+            throw new BadRequestException("The URL passed is not valid");
+        }
+
         $strIp = $ip ?? Environment::get('ip');
 
         if (System::getContainer()->getParameter('contao_cookiebar.anonymize_ip'))
@@ -420,13 +428,6 @@ class Cookiebar
         if (!$cookieBar = CookiebarModel::findById($configId))
         {
             throw new \InvalidArgumentException("Cookie bar configuration could not be found, the log entry was skipped");
-        }
-
-        $path = $url ?? explode('?', Environment::get('requestUri'), 2)[0];
-
-        if (\strlen($path) > 255 || 1 !== preg_match(self::LOG_PATH_PATTERN, $path))
-        {
-            throw new \InvalidArgumentException("The URL passed is not valid");
         }
 
         $objLog = new CookieLogModel();
