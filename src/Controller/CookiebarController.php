@@ -37,6 +37,7 @@ readonly class CookiebarController
     public function __construct(
         private ContaoFramework $framework,
         private TranslatorInterface $translator,
+        private bool $consentLog,
     ){}
 
     /**
@@ -102,6 +103,11 @@ readonly class CookiebarController
 
             // Add new log entry
             case 'log':
+                if (!$this->consentLog)
+                {
+                    throw new PageNotFoundException();
+                }
+
                 if ($error = $this->errorMissingParameter($request, ['configId']))
                 {
                     return $error;

@@ -16,6 +16,7 @@ namespace Oveleon\ContaoCookiebar;
 
 
 use Contao\Config;
+use Contao\CoreBundle\Exception\BadRequestException;
 use Contao\DataContainer;
 use Contao\Environment;
 use Contao\FrontendTemplate;
@@ -42,6 +43,9 @@ use Symfony\Component\HttpFoundation\IpUtils;
 class Cookiebar
 {
     use TwigRenderTrait;
+
+    // ASCII characters that can appear in the browser's location.pathname.
+    private const string LOG_PATH_PATTERN = '#\A/[A-Za-z0-9._~!$&\'()*+,;=:@%/\[\]|-]*\z#';
 
     /**
      * Config key
@@ -404,8 +408,15 @@ class Cookiebar
      *
      * @throws \Exception
      */
-    public static function log(int $configId, string|null $url = null, string|null $ip = null, array|null $data = null): void
+    public static function log(int $configId, mixed $url = null, string|null $ip = null, array|null $data = null): void
     {
+        $path = $url ?? explode('?', Environment::get('requestUri'), 2)[0];
+
+        if (!\is_string($path) || \strlen($path) > 255 || 1 !== preg_match(self::LOG_PATH_PATTERN, $path))
+        {
+            throw new BadRequestException("The URL passed is not valid");
+        }
+
         $strIp = $ip ?? Environment::get('ip');
 
         if (System::getContainer()->getParameter('contao_cookiebar.anonymize_ip'))
@@ -419,17 +430,11 @@ class Cookiebar
             throw new \InvalidArgumentException("Cookie bar configuration could not be found, the log entry was skipped");
         }
 
-        // Check if it is a valid URL (#128)
-        if ($url && (filter_var('https://www.example.com' . $url, FILTER_VALIDATE_URL) === false))
-        {
-            throw new \InvalidArgumentException("The URL passed is not valid");
-        }
-
         $objLog = new CookieLogModel();
         $objLog->cid = $configId;
         $objLog->version = $cookieBar->version;
         $objLog->domain = Environment::get('url');
-        $objLog->url = $url ?? Environment::get('requestUri');
+        $objLog->url = $path;
         $objLog->ip = $strIp;
         $objLog->tstamp = time();
 

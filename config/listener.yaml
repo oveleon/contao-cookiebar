@@ -23,6 +23,9 @@ services:
             - '@translator'
             - '@contao.twig.finder_factory'
 
+    contao_cookiebar.listener.data_container.cookie_log_callback:
+        class: Oveleon\ContaoCookiebar\EventListener\DataContainer\CookieLogCallbackListener
+
     contao_cookiebar.listener.data_container.cookie_config_callback:
         class: Oveleon\ContaoCookiebar\EventListener\DataContainer\CookieConfigCallbackListener
 
